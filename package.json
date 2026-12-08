@@ -30,19 +30,24 @@
     "escape does not exist. Six copies were in the tree at 1.1.16, 2.1.2",
     "and 5.0.8; this pins all of them to the fixed release.",
     "",
+    "tar, glob, and affected minimatch releases are overridden to patched",
+    "versions because their current transitive parents still constrain the",
+    "vulnerable releases.",
+    "",
     "npm audit's own remedy is `--force`, which downgrades electron-builder",
-    "to 25.1.8 — losing a major version of the packaging tool to fix a",
+    "to 25.1.0 — losing a major version of the packaging tool to fix a",
     "transitive dependency is the wrong trade.",
     "",
-    "Everything here is a devDependency and the packaged app contains no",
-    "node_modules at all, so the exposure is to whoever builds Arcadia,",
-    "not to whoever runs it. Verified after pinning: unit tests, typecheck,",
-    "the Electron smoke test and a full `npm run dist`, since minimatch 3",
-    "and glob 7 now run against a brace-expansion four majors newer than",
-    "they were written for."
+    "These are devDependencies and are not shipped with the packaged app.",
+    "Overrides keep patched tar, glob and minimatch releases in the build",
+    "toolchain while older transitive parent ranges are still in use."
   ],
   "overrides": {
-    "brace-expansion": "5.0.12"
+    "brace-expansion": "5.0.12",
+    "tar": "8.1.5",
+    "glob": "14.0.6",
+    "minimatch@^9.0.3": "11.0.12",
+    "minimatch@^10.2.5": "11.0.12"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
