@@ -57,6 +57,7 @@ linux:
   icon: build/icon.png
   category: Game
   synopsis: One library for Steam, Epic, EA and Ubisoft
+  maintainer: JarJarRen
   target:
     - AppImage
     - deb
