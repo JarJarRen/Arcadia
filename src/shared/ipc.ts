@@ -70,6 +70,10 @@ export const IPC = {
   microsoftAuthChanged: 'microsoft:auth-changed',
   freebiesGet: 'freebies:get',
   freebiesRefresh: 'freebies:refresh',
+  updatesGetState: 'updates:get-state',
+  updatesCheck: 'updates:check',
+  updatesInstall: 'updates:install',
+  updatesChanged: 'updates:changed',
   /**
    * Opens the store's claim page for one offer.
    *
@@ -112,6 +116,17 @@ export interface MicrosoftAuthState {
   signedIn: boolean
   gamertag?: string
 }
+
+export interface UpdateInfo {
+  currentVersion: string
+  latestVersion?: string
+  available: boolean
+  canDownload: boolean
+  checked: boolean
+  error?: string
+}
+
+export type UpdateInstallResult = { ok: true } | { ok: false; error: string }
 
 export interface MicrosoftSignInStart {
   ok: boolean
@@ -324,6 +339,10 @@ export interface ArcadiaApi {
    */
   claimFreebie(id: string): Promise<LaunchResult>
   onFreebiesChanged(callback: () => void): () => void
+  getUpdateInfo(): Promise<UpdateInfo>
+  checkForUpdates(): Promise<UpdateInfo>
+  installUpdate(): Promise<UpdateInstallResult>
+  onUpdateInfoChanged(callback: (info: UpdateInfo) => void): () => void
 }
 
 export interface AppSuggestion {

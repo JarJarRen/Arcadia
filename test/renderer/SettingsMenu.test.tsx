@@ -11,10 +11,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SettingsMenu } from '@renderer/components/SettingsMenu'
 import { LanguageProvider } from '@renderer/i18n/LanguageProvider'
 import { setLanguage } from '@shared/i18n'
+import type { ArcadiaApi } from '@shared/ipc'
 import { stubArcadia } from './fixtures'
 
-function renderMenu(onOpenSetup = vi.fn()) {
-  stubArcadia()
+function renderMenu(onOpenSetup = vi.fn(), overrides: Partial<ArcadiaApi> = {}) {
+  stubArcadia(overrides)
   render(
     <LanguageProvider>
       <SettingsMenu onOpenSetup={onOpenSetup} />
@@ -58,6 +59,27 @@ describe('SettingsMenu', () => {
     expect(
       screen.getByRole('menuitemradio', { name: 'English' }).getAttribute('aria-checked')
     ).toBe('true')
+  })
+
+  it('offers to download and install a newer release', async () => {
+    const installUpdate = vi.fn(async () => ({ ok: true as const }))
+    renderMenu(vi.fn(), {
+      getUpdateInfo: async () => ({
+        currentVersion: '0.1.11',
+        latestVersion: '0.1.12',
+        available: true,
+        canDownload: true,
+        checked: true
+      }),
+      installUpdate
+    })
+    fireEvent.click(screen.getByLabelText('Settings'))
+
+    expect(await screen.findByText('Arcadia 0.1.12 is available.')).toBeDefined()
+    expect(screen.getByLabelText('Settings').querySelector('.settings-update-dot')).not.toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Download and install' }))
+
+    await waitFor(() => expect(installUpdate).toHaveBeenCalledOnce())
   })
 
   it('switches the language and closes', async () => {

@@ -66,6 +66,14 @@ const api: ArcadiaApi = {
     const listener = (): void => callback()
     ipcRenderer.on(IPC.freebiesChanged, listener)
     return () => ipcRenderer.removeListener(IPC.freebiesChanged, listener)
+  },
+  getUpdateInfo: () => ipcRenderer.invoke(IPC.updatesGetState),
+  checkForUpdates: () => ipcRenderer.invoke(IPC.updatesCheck),
+  installUpdate: () => ipcRenderer.invoke(IPC.updatesInstall),
+  onUpdateInfoChanged: (callback) => {
+    const listener = (_event: unknown, info: Parameters<typeof callback>[0]): void => callback(info)
+    ipcRenderer.on(IPC.updatesChanged, listener)
+    return () => ipcRenderer.removeListener(IPC.updatesChanged, listener)
   }
 }
 

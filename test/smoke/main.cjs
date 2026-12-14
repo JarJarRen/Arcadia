@@ -947,8 +947,10 @@ app.whenReady().then(async () => {
     document.querySelector('[aria-label="Settings"]').click()
     await wait()
     const panel = document.querySelector('.popover__panel')
+    const menuItems = [...panel.querySelectorAll('[role="menuitem"]')]
     const entries = {
-      configuration: [...panel.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent),
+      configuration: menuItems.filter((i) => i.textContent.startsWith('Configuration')).map((i) => i.textContent),
+      updateCheck: menuItems.filter((i) => i.textContent === 'Check for updates').length,
       languages: panel.querySelectorAll('[role="menuitemradio"]').length
     }
 
@@ -1001,6 +1003,9 @@ app.whenReady().then(async () => {
     setupProblems.push(
       `The gear offers ${setup.entries.configuration.length} configuration entries instead of 1.`
     )
+  }
+  if (setup.entries.updateCheck !== 1) {
+    setupProblems.push(`The gear offers ${setup.entries.updateCheck} update checks instead of 1.`)
   }
   if (setup.entries.languages !== 2) {
     setupProblems.push(

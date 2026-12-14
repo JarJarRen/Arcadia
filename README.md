@@ -25,7 +25,10 @@ Download **`Arcadia-Setup-<version>.exe`** from the releases page and run it. It
 installs for the current user — no administrator rights — and puts Arcadia in
 the Start menu, from where it can be pinned to the taskbar. There is also
 **`Arcadia-<version>-portable.exe`**, a single file that runs without
-installing anything.
+installing anything. Updating an existing installation keeps its taskbar pin.
+Arcadia checks GitHub for a newer release at startup. Choose **Download and
+install** under the settings gear to download the Windows setup executable or
+Linux x64 `.deb` and open it with the platform installer.
 
 > **Windows will warn you the first time.** The executables are not code-signed
 > — a certificate costs money and this is a hobby project — so SmartScreen shows
