@@ -10,6 +10,7 @@ import { FreeGames } from '@renderer/pages/FreeGames'
 import type { FreebieList } from '@shared/freebies'
 import { STORE_IDS, type StoreId } from '@shared/types'
 import { t } from '@shared/i18n'
+import { stubArcadia } from './fixtures'
 
 const NOW = Date.parse('2026-08-10T12:00:00.000Z')
 
@@ -54,6 +55,7 @@ const LIST: FreebieList = {
 function stubApi(overrides: Partial<FreebieList> = {}, claim = vi.fn()) {
   const list = { ...LIST, ...overrides }
   const api = {
+    ...stubArcadia(),
     getFreebies: vi.fn(async () => list),
     refreshFreebies: vi.fn(async () => list),
     claimFreebie: claim,
@@ -236,6 +238,7 @@ describe('FreeGames', () => {
     let notify: (() => void) | undefined
     const list = { ...LIST }
     const api = {
+      ...stubArcadia(),
       getFreebies: vi.fn(async () => list),
       refreshFreebies: vi.fn(async () => list),
       claimFreebie: vi.fn(),
@@ -256,6 +259,7 @@ describe('FreeGames', () => {
 
   it('shows the thrown error rather than a blank page when the initial load rejects', async () => {
     const api = {
+      ...stubArcadia(),
       getFreebies: vi.fn(async () => {
         throw new Error('Database is locked')
       }),
@@ -300,6 +304,7 @@ describe('FreeGames', () => {
     let notify: (() => void) | undefined
     let getFreebiesCalls = 0
     const api = {
+      ...stubArcadia(),
       getFreebies: vi.fn(() => {
         getFreebiesCalls += 1
         // First call (mount) is the slow, stale one; the second call

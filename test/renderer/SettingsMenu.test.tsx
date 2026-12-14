@@ -11,10 +11,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { SettingsMenu } from '@renderer/components/SettingsMenu'
 import { LanguageProvider } from '@renderer/i18n/LanguageProvider'
 import { setLanguage } from '@shared/i18n'
+import type { ArcadiaApi } from '@shared/ipc'
 import { stubArcadia } from './fixtures'
 
-function renderMenu(onOpenSetup = vi.fn()) {
-  stubArcadia()
+function renderMenu(onOpenSetup = vi.fn(), overrides: Partial<ArcadiaApi> = {}) {
+  stubArcadia(overrides)
   render(
     <LanguageProvider>
       <SettingsMenu onOpenSetup={onOpenSetup} />
@@ -58,6 +59,93 @@ describe('SettingsMenu', () => {
     expect(
       screen.getByRole('menuitemradio', { name: 'English' }).getAttribute('aria-checked')
     ).toBe('true')
+  })
+
+  it('offers to download and install a newer release', async () => {
+    const installUpdate = vi.fn(async () => ({ ok: true as const }))
+    renderMenu(vi.fn(), {
+      getUpdateInfo: async () => ({
+        currentVersion: '0.1.11',
+        latestVersion: '0.1.12',
+        available: true,
+        canDownload: true,
+        checked: true
+      }),
+      installUpdate
+    })
+    fireEvent.click(screen.getByLabelText('Settings'))
+
+    expect(await screen.findByText('Arcadia 0.1.12 is available.')).toBeDefined()
+    expect(screen.getByLabelText('Settings').querySelector('.settings-update-dot')).not.toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Download and install' }))
+
+    await waitFor(() => expect(installUpdate).toHaveBeenCalledOnce())
+  })
+
+  it('lets the user manually check for updates', async () => {
+    const checkForUpdates = vi.fn(async () => ({
+      currentVersion: '0.1.11',
+      latestVersion: '0.1.11',
+      available: false,
+      canDownload: false,
+      checked: true
+    }))
+    renderMenu(vi.fn(), { checkForUpdates })
+    fireEvent.click(screen.getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Check for updates' }))
+
+    expect(await screen.findByText('Arcadia 0.1.11 is up to date.')).toBeDefined()
+    expect(checkForUpdates).toHaveBeenCalledOnce()
+  })
+
+  it('shows a manual check failure in the menu', async () => {
+    renderMenu(vi.fn(), {
+      checkForUpdates: async () => {
+        throw new Error('GitHub offline')
+      }
+    })
+    fireEvent.click(screen.getByLabelText('Settings'))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Check for updates' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Update check failed: GitHub offline'
+    )
+  })
+
+  it('reports an installer launch failure', async () => {
+    renderMenu(vi.fn(), {
+      getUpdateInfo: async () => ({
+        currentVersion: '0.1.11',
+        latestVersion: '0.1.12',
+        available: true,
+        canDownload: true,
+        checked: true
+      }),
+      installUpdate: async () => ({ ok: false, error: 'Package manager unavailable' })
+    })
+    fireEvent.click(screen.getByLabelText('Settings'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Download and install' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Update failed: Package manager unavailable'
+    )
+  })
+
+  it('logs a failed startup status read without breaking the menu', async () => {
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    renderMenu(vi.fn(), {
+      getUpdateInfo: async () => {
+        throw new Error('IPC unavailable')
+      }
+    })
+
+    await waitFor(() =>
+      expect(logError).toHaveBeenCalledWith(
+        'Update status could not be read:',
+        expect.any(Error)
+      )
+    )
+    expect(screen.getByLabelText('Settings')).toBeDefined()
   })
 
   it('switches the language and closes', async () => {

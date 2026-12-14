@@ -45,6 +45,9 @@ nsis:
   perMachine: false
   oneClick: false
   allowToChangeInstallationDirectory: true
+  # electron-builder preserves existing shortcuts during an in-place update.
+  # Keep the appId stable so NSIS recognizes the previous installation and
+  # passes --keep-shortcuts to its uninstaller (including for taskbar pins).
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Arcadia

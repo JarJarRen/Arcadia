@@ -68,6 +68,21 @@ export function stubArcadia(overrides: Partial<ArcadiaApi> = {}): ArcadiaApi {
     refreshFreebies: async () => ({ current: [], upcoming: [], failures: [] }),
     claimFreebie: async () => ({ ok: true }),
     onFreebiesChanged: () => () => undefined,
+    getUpdateInfo: async () => ({
+      currentVersion: '0.1.11',
+      available: false,
+      canDownload: false,
+      checked: true
+    }),
+    checkForUpdates: async () => ({
+      currentVersion: '0.1.11',
+      latestVersion: '0.1.11',
+      available: false,
+      canDownload: false,
+      checked: true
+    }),
+    installUpdate: async () => ({ ok: true }),
+    onUpdateInfoChanged: () => () => undefined,
     ...overrides
   }
 

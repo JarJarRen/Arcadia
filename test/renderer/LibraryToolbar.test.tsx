@@ -12,6 +12,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { LibraryToolbar } from '@renderer/components/LibraryToolbar'
 import type { LibraryFilter } from '@renderer/filter'
 import { STORE_IDS } from '@shared/types'
+import { stubArcadia } from './fixtures'
 
 const FILTER: LibraryFilter = {
   search: 'far cry',
@@ -22,6 +23,7 @@ const FILTER: LibraryFilter = {
 }
 
 function renderToolbar(overrides: Partial<Parameters<typeof LibraryToolbar>[0]> = {}) {
+  stubArcadia()
   const props = {
     filter: FILTER,
     sort: 'name' as const,

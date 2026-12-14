@@ -26,6 +26,7 @@ import { FreebieRepository } from '@main/db/freebies'
 import { FreebieService } from '@main/freebies/service'
 import { confirmClaims } from '@main/freebies/confirm'
 import { resolveStoreCountry } from '@main/locale-country'
+import { GitHubUpdateService } from '@main/updates'
 
 let mainWindow: BrowserWindow | undefined
 
@@ -342,6 +343,12 @@ app.whenReady().then(() => {
     mainWindow?.webContents.send(IPC.libraryScanning, scanning)
   })
 
+  const updates = new GitHubUpdateService({
+    currentVersion: app.getVersion(),
+    platform: process.platform,
+    downloadsPath: app.getPath('downloads')
+  })
+
   registerIpcHandlers({
     repo,
     metadata,
@@ -349,6 +356,7 @@ app.whenReady().then(() => {
     adapters,
     freebies,
     freebiesRepo: freebieRepo,
+    updates,
     scan,
     appList,
     // Built above in whatever language the module currently holds, which is
@@ -378,6 +386,14 @@ app.whenReady().then(() => {
       app.exit(0)
     }
   })
+
+  void updates
+    .check()
+    .then((info) => mainWindow?.webContents.send(IPC.updatesChanged, info))
+    .catch((error: unknown) => {
+      mainWindow?.webContents.send(IPC.updatesChanged, updates.getState())
+      console.warn('GitHub release check failed:', error)
+    })
 
   // A year. The table is tiny; this exists so it cannot grow without bound
   // over the life of an installation.

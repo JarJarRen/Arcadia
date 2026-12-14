@@ -1,4 +1,4 @@
-import { dialog, ipcMain, screen, shell, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, screen, shell, type BrowserWindow } from 'electron'
 import { stat } from 'node:fs/promises'
 import { IPC, type LaunchResult } from '@shared/ipc'
 import { getLanguage, parseLanguage, setLanguage, t } from '@shared/i18n'
@@ -29,6 +29,7 @@ import type { DeviceCode, MicrosoftTokens } from '@main/stores/microsoft/auth'
 import type { FreebieService } from '@main/freebies/service'
 import { confirmClaims } from '@main/freebies/confirm'
 import type { FreebieRepository } from '@main/db/freebies'
+import type { GitHubUpdateService } from '@main/updates'
 
 /**
  * What the program dialog offers.
@@ -53,6 +54,7 @@ export interface IpcContext {
    * directly; the service does not expose it.
    */
   freebiesRepo: FreebieRepository
+  updates: Pick<GitHubUpdateService, 'getState' | 'check' | 'download'>
   getWindow: () => BrowserWindow | undefined
   /**
    * The shared record of whether a scan is running.
@@ -279,6 +281,32 @@ export function registerIpcHandlers(context: IpcContext): void {
   ipcMain.handle(IPC.libraryScanState, () => context.scan.isScanning())
 
   ipcMain.handle(IPC.startupNotice, () => context.startupNotice)
+
+  ipcMain.handle(IPC.updatesGetState, () => context.updates.getState())
+
+  ipcMain.handle(IPC.updatesCheck, async () => {
+    try {
+      const info = await context.updates.check()
+      context.getWindow()?.webContents.send(IPC.updatesChanged, info)
+      return info
+    } catch (error) {
+      context.getWindow()?.webContents.send(IPC.updatesChanged, context.updates.getState())
+      throw error
+    }
+  })
+
+  ipcMain.handle(IPC.updatesInstall, async () => {
+    try {
+      const installer = await context.updates.download()
+      const openError = await shell.openPath(installer)
+      if (openError !== '') return { ok: false, error: openError }
+      app.quit()
+      return { ok: true }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      return { ok: false, error: detail }
+    }
+  })
 
   ipcMain.handle(IPC.librarySync, async () => {
     const adapters = enabledAdapters(context.adapters, context.settings.get('enabled-stores'))

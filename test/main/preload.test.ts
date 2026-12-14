@@ -64,7 +64,7 @@ describe('preload bridge', () => {
   const api = exposeCalls[0]?.api as ArcadiaApi
 
   /**
-   * One row per invoke-based method on `ArcadiaApi` — 16 of them. Every
+   * One row per invoke-based method on `ArcadiaApi`. Every
    * argument is a distinct literal per row, so a channel that leaked
    * another row's argument would also fail the "unchanged, in order"
    * assertion, not just the channel one.
@@ -243,6 +243,24 @@ describe('preload bridge', () => {
       channel: IPC.freebiesClaim,
       args: ['freebie-claim-id'],
       call: () => api.claimFreebie('freebie-claim-id')
+    },
+    {
+      name: 'getUpdateInfo',
+      channel: IPC.updatesGetState,
+      args: [],
+      call: () => api.getUpdateInfo()
+    },
+    {
+      name: 'checkForUpdates',
+      channel: IPC.updatesCheck,
+      args: [],
+      call: () => api.checkForUpdates()
+    },
+    {
+      name: 'installUpdate',
+      channel: IPC.updatesInstall,
+      args: [],
+      call: () => api.installUpdate()
     }
   ]
 
@@ -260,9 +278,9 @@ describe('preload bridge', () => {
     expect(invokeCalls[0]?.args).toEqual(row.args)
   })
 
-  it('covers every invoke-based method exactly once, with thirty-one distinct channels', () => {
-    expect(INVOKE_TABLE).toHaveLength(31)
-    expect(new Set(INVOKE_TABLE.map((row) => row.name)).size).toBe(31)
+  it('covers every invoke-based method exactly once, with thirty-four distinct channels', () => {
+    expect(INVOKE_TABLE).toHaveLength(34)
+    expect(new Set(INVOKE_TABLE.map((row) => row.name)).size).toBe(34)
     // Exhaustive for real, rather than by assertion: every method on the
     // bridge is either in the table above or one of the six listeners.
     const listenerMethods = [
@@ -271,7 +289,8 @@ describe('preload bridge', () => {
       'onNavigateBack',
       'onNavigateForward',
       'onMicrosoftAuthChanged',
-      'onFreebiesChanged'
+      'onFreebiesChanged',
+      'onUpdateInfoChanged'
     ]
     const covered = new Set([...INVOKE_TABLE.map((row) => row.name), ...listenerMethods])
     expect(Object.keys(api).filter((name) => !covered.has(name))).toEqual([])
@@ -285,18 +304,20 @@ describe('preload bridge', () => {
     const allChannels = [
       ...INVOKE_TABLE.map((row) => row.channel),
       IPC.libraryChanged,
+      IPC.libraryScanning,
       IPC.navigateBack,
       IPC.navigateForward,
       IPC.microsoftAuthChanged,
-      IPC.freebiesChanged
+      IPC.freebiesChanged,
+      IPC.updatesChanged
     ]
 
     expect(new Set(allChannels).size).toBe(allChannels.length)
-    expect(allChannels).toHaveLength(36)
+    expect(allChannels).toHaveLength(41)
   })
 
   /**
-   * The three listener methods. Each must: subscribe to its own channel,
+   * The listener methods. Each must: subscribe to its own channel,
    * invoke the caller's callback when that channel fires, and return a
    * disposer that removes the very listener it registered — the comment at
    * src/preload/index.ts:26-28 exists because a disposer that removed a
@@ -308,6 +329,7 @@ describe('preload bridge', () => {
     channel: string
     subscribe: (callback: () => void) => () => void
   }> = [
+    { name: 'onScanningChanged', channel: IPC.libraryScanning, subscribe: (cb) => api.onScanningChanged(cb) },
     { name: 'onLibraryChanged', channel: IPC.libraryChanged, subscribe: (cb) => api.onLibraryChanged(cb) },
     { name: 'onNavigateBack', channel: IPC.navigateBack, subscribe: (cb) => api.onNavigateBack(cb) },
     { name: 'onNavigateForward', channel: IPC.navigateForward, subscribe: (cb) => api.onNavigateForward(cb) },
@@ -352,6 +374,30 @@ describe('preload bridge', () => {
 
   it('gives each listener method its own distinct channel', () => {
     const channels = LISTENER_TABLE.map((row) => row.channel)
-    expect(new Set(channels).size).toBe(5)
+    expect(new Set(channels).size).toBe(6)
+  })
+
+  it('onUpdateInfoChanged forwards update state and disposes its own listener', () => {
+    const info = {
+      currentVersion: '0.1.11',
+      latestVersion: '0.1.12',
+      available: true,
+      canDownload: true,
+      checked: true
+    }
+    let received: unknown
+    const dispose = api.onUpdateInfoChanged((value) => {
+      received = value
+    })
+
+    expect(onCalls).toHaveLength(1)
+    expect(onCalls[0]?.channel).toBe(IPC.updatesChanged)
+    const registeredListener = onCalls[0]?.listener
+    registeredListener?.({}, info)
+    expect(received).toEqual(info)
+
+    dispose()
+    expect(removeListenerCalls[0]?.channel).toBe(IPC.updatesChanged)
+    expect(removeListenerCalls[0]?.listener).toBe(registeredListener)
   })
 })

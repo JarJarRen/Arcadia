@@ -154,7 +154,18 @@ button:focus-visible {
 }
 
 .button--icon {
+  position: relative;
   padding: 7px 10px;
+}
+
+.settings-update-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 /*

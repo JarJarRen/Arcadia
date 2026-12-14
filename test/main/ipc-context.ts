@@ -75,6 +75,22 @@ export function makeHarness(overrides: Partial<IpcContext> = {}): Harness {
       // reason freebiesRepo above is real rather than stubbed.
       games: () => repo.all()
     }),
+    updates: {
+      getState: () => ({
+        currentVersion: '0.1.11',
+        available: false,
+        canDownload: false,
+        checked: false
+      }),
+      check: async () => ({
+        currentVersion: '0.1.11',
+        latestVersion: '0.1.11',
+        available: false,
+        canDownload: false,
+        checked: true
+      }),
+      download: async () => 'C:\\Downloads\\Arcadia-Update-0.1.12.exe'
+    },
     // A real one, not a stub: it is a counter and a callback with no
     // dependencies, and the genuine article keeps the handlers' scan
     // bookkeeping under test. Its transitions land in `sent` beside the

@@ -67,6 +67,14 @@ export interface Strings {
     settingsLabel: string
     languageLabel: string
     language: { en: string; de: string }
+    updateChecking: string
+    updateAvailable: (version: string) => string
+    updateCurrent: (version: string) => string
+    updateCheck: string
+    updateInstall: string
+    updateDownloading: string
+    updateCheckFailed: (detail: string) => string
+    updateInstallFailed: (detail: string) => string
     addGame: string
     /** e.g. "42 of 263" */
     shownOfTotal: (shown: number, total: number) => string
@@ -428,6 +436,14 @@ const en: Strings = {
     settingsLabel: 'Settings',
     languageLabel: 'Language',
     language: { en: 'English', de: 'Deutsch' },
+    updateChecking: 'Checking for updates…',
+    updateAvailable: (version) => `Arcadia ${version} is available.`,
+    updateCurrent: (version) => `Arcadia ${version} is up to date.`,
+    updateCheck: 'Check for updates',
+    updateInstall: 'Download and install',
+    updateDownloading: 'Downloading update…',
+    updateCheckFailed: (detail) => `Update check failed: ${detail}`,
+    updateInstallFailed: (detail) => `Update failed: ${detail}`,
     addGame: 'Add game',
     shownOfTotal: (shown, total) => `${shown} of ${total}`,
     refresh: 'Refresh',
@@ -818,6 +834,14 @@ const de: Strings = {
     settingsLabel: 'Einstellungen',
     languageLabel: 'Sprache',
     language: { en: 'English', de: 'Deutsch' },
+    updateChecking: 'Suche nach Updates…',
+    updateAvailable: (version) => `Arcadia ${version} ist verfügbar.`,
+    updateCurrent: (version) => `Arcadia ${version} ist aktuell.`,
+    updateCheck: 'Nach Updates suchen',
+    updateInstall: 'Herunterladen und installieren',
+    updateDownloading: 'Update wird heruntergeladen…',
+    updateCheckFailed: (detail) => `Update-Suche fehlgeschlagen: ${detail}`,
+    updateInstallFailed: (detail) => `Update fehlgeschlagen: ${detail}`,
     addGame: 'Spiel hinzufügen',
     shownOfTotal: (shown, total) => `${shown} von ${total}`,
     refresh: 'Aktualisieren',
